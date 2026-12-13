@@ -1,23 +1,27 @@
 """Prototipo del motor de raices y de los modelos fisicos.
 
-Solo biblioteca estandar (Python >= 3.10). Los bloques estan
-separados como los modulos previstos (modelos, metodos, motor,
-analisis) para poder dividirlos despues sin cambiar la logica.
+Solo biblioteca estandar (Python >= 3.10). Los modelos y casos
+se importan del paquete fisica; metodos, motor y analisis
+permanecen aqui hasta su integracion por el equipo.
 """
 from __future__ import annotations
 
 import csv
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
-from math import cosh, isfinite, log, sinh, sqrt
+from math import isfinite, log, sqrt
 from statistics import median
 from time import perf_counter
 from typing import Callable, Iterator
 
+from fisica.casos import Caso, casos_base
+from fisica.modelos import (
+    R_GAS, SIGMA_SB, ModeloFisico, dPdV,
+    modelo_catenaria, modelo_termico, modelo_van_der_waals,
+)
+
 Funcion = Callable[[float], float]
 PasoBase = tuple[float, float | None, float | None]
-R_GAS = 8.314462618        # J/(mol K)
-SIGMA_SB = 5.670374419e-8  # W/(m^2 K^4)
 
 
 # ---------------- Registro de resultados ----------------
@@ -217,99 +221,6 @@ def resolver(
     return Resultado(
         raiz, False, motivo, historial, perf_counter() - inicio
     )
-
-
-# ---------------- Modelos fisicos ----------------
-@dataclass(frozen=True)
-class ModeloFisico:
-    nombre: str
-    f: Funcion
-    df: Funcion | None
-    unidad_x: str
-    escala_x: float = 1.0   # magnitud tipica de la incognita
-    escala_f: float = 1.0   # magnitud tipica del residual
-
-
-@dataclass(frozen=True)
-class Caso:
-    nombre: str
-    modelo: ModeloFisico
-    intervalo: tuple[float, float]
-    semillas: tuple[float, float]
-
-
-def modelo_catenaria(L: float, h: float) -> ModeloFisico:
-    if L <= 0 or h <= 0:
-        raise ValueError("Parametros fisicos invalidos")
-
-    def f(a: float) -> float:
-        if a <= 0:
-            raise ValueError("Parametro a fuera del dominio")
-        return cosh(L / (2 * a)) - 1 - h / a
-
-    def df(a: float) -> float:
-        return (h - (L / 2) * sinh(L / (2 * a))) / (a * a)
-
-    return ModeloFisico("Catenaria", f, df, "m", escala_x=L)
-
-
-def modelo_van_der_waals(
-    P: float, T: float, a_v: float, b: float
-) -> ModeloFisico:
-    if P <= 0 or T <= 0 or a_v < 0 or b <= 0:
-        raise ValueError("Parametros fisicos invalidos")
-
-    def f(V: float) -> float:
-        if V <= b:
-            raise ValueError("Volumen fuera del dominio (V <= b)")
-        return (P + a_v / V**2) * (V - b) - R_GAS * T
-
-    def df(V: float) -> float:
-        return P - a_v / V**2 + 2 * a_v * b / V**3
-
-    return ModeloFisico(
-        "Van der Waals", f, df, "m3/mol",
-        escala_x=b, escala_f=R_GAS * T
-    )
-
-
-def dPdV(V: float, T: float, a_v: float, b: float) -> float:
-    """Estabilidad mecanica de vdW: (dP/dV)_T < 0."""
-    return -R_GAS * T / (V - b) ** 2 + 2 * a_v / V**3
-
-
-def modelo_termico(
-    Q: float, T_a: float, A: float, h_c: float, eps: float
-) -> ModeloFisico:
-    if Q <= 0 or T_a <= 0 or A <= 0 or h_c < 0 or not 0 <= eps <= 1:
-        raise ValueError("Parametros termicos invalidos")
-    hA = h_c * A
-    gamma = eps * SIGMA_SB * A
-
-    def f(T: float) -> float:
-        if T <= 0:
-            raise ValueError("Temperatura fuera del dominio (T <= 0)")
-        return hA * (T - T_a) + gamma * (T**4 - T_a**4) - Q
-
-    def df(T: float) -> float:
-        return hA + 4 * gamma * T**3
-
-    return ModeloFisico(
-        "Equilibrio termico", f, df, "K", escala_x=T_a, escala_f=Q
-    )
-
-
-def casos_base() -> list[Caso]:
-    cat = modelo_catenaria(L=10.0, h=2.0)
-    vdw = modelo_van_der_waals(4.5e6, 280.0, 0.3640, 4.267e-5)
-    ter = modelo_termico(500.0, 293.15, 0.5, 10.0, 0.9)
-    return [
-        Caso("Catenaria", cat, (5.0, 10.0), (5.0, 10.0)),
-        Caso("vdW liquido", vdw, (8.0e-5, 9.5e-5), (7.0e-5, 9.0e-5)),
-        Caso("vdW intermedia", vdw, (1.0e-4, 1.8e-4), (1.2e-4, 1.6e-4)),
-        Caso("vdW gas", vdw, (2.0e-4, 1.0e-3), (4.5e-4, 6.0e-4)),
-        Caso("Termico", ter, (293.15, 600.0), (300.0, 350.0)),
-    ]
 
 
 # ---------------- Analisis ----------------
