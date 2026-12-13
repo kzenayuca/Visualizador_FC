@@ -1,5 +1,6 @@
 """Casos base: intervalos para métodos cerrados y semillas para abiertos."""
 from dataclasses import dataclass
+from math import isfinite
 
 from fisica.modelos import (
     ModeloFisico,
@@ -15,6 +16,26 @@ class Caso:
     modelo: ModeloFisico
     intervalo: tuple[float, float]
     semillas: tuple[float, float]
+
+    def __post_init__(self) -> None:
+        if len(self.intervalo) != 2 or len(self.semillas) != 2:
+            raise ValueError("Se requieren dos extremos y dos semillas")
+        a, b = self.intervalo
+        x0, x1 = self.semillas
+        if not all(isfinite(x) for x in (a, b, x0, x1)):
+            raise ValueError("Extremos y semillas deben ser finitos")
+        if a >= b:
+            raise ValueError("El intervalo debe cumplir a < b")
+        if x0 == x1:
+            raise ValueError("Secante requiere semillas distintas")
+        fa, fb = self.modelo.f(a), self.modelo.f(b)
+        if not isfinite(fa) or not isfinite(fb):
+            raise ValueError("Residual no finito en el intervalo")
+        if fa != 0 and fb != 0 and (fa > 0) == (fb > 0):
+            raise ValueError("El intervalo debe encerrar un cambio de signo")
+        for x in self.semillas:
+            if not isfinite(self.modelo.f(x)):
+                raise ValueError("Residual no finito en una semilla")
 
 
 def casos_base() -> list[Caso]:
