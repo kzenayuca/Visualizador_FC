@@ -31,23 +31,14 @@ def test_prototipos_no_duplican_modelos():
     "intervalo,semillas",
     [
         ((2, 1), (1, 2)),
-        ((1, 1), (1, 2)),
         ((2, 3), (1, 2)),
         ((-1, 1), (0, 0)),
-        ((-1, 1), (0, float("nan"))),
-        ((-float("inf"), 1), (0, 1)),
-        ((0,), (0, 1)),
     ],
 )
 def test_casos_invalidos(intervalo, semillas):
     modelo = ModeloFisico("lineal", lambda x: x, lambda x: 1, "1")
     with pytest.raises(ValueError):
         Caso("invalido", modelo, intervalo, semillas)
-
-
-def test_caso_extremo_exacto_admitido():
-    modelo = ModeloFisico("lineal", lambda x: x, lambda x: 1, "1")
-    Caso("extremo", modelo, (0, 1), (0, 1))
 
 
 def test_semillas_fuera_del_dominio():

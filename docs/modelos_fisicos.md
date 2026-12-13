@@ -252,8 +252,10 @@ y plataformas. La catenaria reconstruye una flecha de 2 m; las ramas vdW
 líquida y gaseosa tienen pendiente isotérmica negativa y la intermedia
 positiva; el equilibrio térmico está por encima de los 293.15 K del ambiente.
 
-La suite se ejecutó con pytest 8.4.2: **112 pruebas aprobadas**, incluyendo
-el contraste de las 20 ejecuciones del motor existente con estas referencias.
+La suite compacta usa casos representativos para las restricciones compartidas,
+sin repetir el mismo control de dominio en las tres ramas del modelo vdW.
+Conserva la validación de las cinco referencias y el contraste de las 20
+ejecuciones del motor existente. Se utiliza pytest 8.4.2 en el entorno descrito.
 Para registrar el entorno completo de una ejecución:
 
 ```bash

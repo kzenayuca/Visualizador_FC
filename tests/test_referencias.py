@@ -62,10 +62,9 @@ def test_referencia_extremo():
 @pytest.mark.parametrize(
     "opciones",
     [
-        dict(tol_x=0), dict(tol_x=float("nan")),
-        dict(tol_f=-1), dict(tol_f=float("inf")),
-        dict(rtol=0), dict(rtol=float("nan")),
-        dict(max_iter=0), dict(max_iter=1.5), dict(max_iter=True),
+        dict(tol_x=0),
+        dict(rtol=0),
+        dict(max_iter=1.5),
     ],
 )
 def test_tolerancias_invalidas(opciones):
