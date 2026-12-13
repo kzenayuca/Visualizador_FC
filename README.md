@@ -26,6 +26,27 @@ Los modelos usan solo la biblioteca estándar; SciPy se utiliza para validación
 Los métodos y motores existentes permanecen en `configs.py` y `Methods.py`
 hasta su integración por el equipo. No se duplicarán las ecuaciones físicas.
 
+## Modelos y referencias
+
+```python
+from fisica.casos import casos_base
+from validacion.referencias import calcular_referencia
+
+caso = casos_base()[0]
+referencia = calcular_referencia(caso)
+print(referencia.raiz, caso.modelo.unidad_x, referencia.convergio)
+```
+
+```bash
+python -m validacion.referencias
+python configs.py
+python Methods.py
+```
+
+El primer comando emite las cinco referencias en CSV, con tolerancias,
+residuales y versión de SciPy. Los otros mantienen las demostraciones previas.
+Ver [documentación matemática](docs/modelos_fisicos.md).
+
 ## Ramas
 
 `main` contiene la base estable, `dev` integra el trabajo del equipo y
