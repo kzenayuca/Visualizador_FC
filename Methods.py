@@ -2,9 +2,11 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
-from math import cosh, isfinite, sinh
+from math import isfinite
 from time import perf_counter
 from typing import Callable, Iterator
+
+from fisica.modelos import catenaria, dcatenaria, equilibrio_termico, van_der_waals
 
 Funcion = Callable[[float], float]
 PasoBase = tuple[float, float | None, float | None]
@@ -196,45 +198,6 @@ def resolver(
     return Resultado(
         raiz, False, motivo, historial,
         perf_counter() - inicio
-    )
-
-
-def catenaria(
-    a: float, L: float = 10.0, h: float = 2.0
-) -> float:
-    if a <= 0 or L <= 0 or h <= 0:
-        raise ValueError("Parametros fisicos invalidos")
-    return cosh(L / (2 * a)) - 1 - h / a
-
-
-def dcatenaria(
-    a: float, L: float = 10.0, h: float = 2.0
-) -> float:
-    return (
-        h - (L / 2) * sinh(L / (2 * a))
-    ) / (a * a)
-
-
-def van_der_waals(
-    V: float, P: float, T: float,
-    a_v: float, b: float,
-    R: float = 8.314462618
-) -> float:
-    if V <= b or b <= 0 or P <= 0 or T <= 0:
-        raise ValueError("Estado fuera del dominio fisico")
-    return (P + a_v / V**2) * (V - b) - R * T
-
-
-def equilibrio_termico(
-    T: float, Q: float, T_a: float,
-    hA: float, gamma: float
-) -> float:
-    if T <= 0 or T_a <= 0 or hA < 0 or gamma < 0:
-        raise ValueError("Parametros termicos invalidos")
-    return (
-        hA * (T - T_a)
-        + gamma * (T**4 - T_a**4)
-        - Q
     )
 
 
