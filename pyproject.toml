@@ -17,7 +17,7 @@ test = ["pytest>=8,<9", "scipy>=1.11,<2"]
 py-modules = ["configs", "Methods"]
 
 [tool.setuptools.packages.find]
-include = ["fisica*", "validacion*"]
+include = ["fisica*", "numerica*", "validacion*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
