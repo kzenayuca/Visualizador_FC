@@ -19,12 +19,14 @@ Los modelos usan solo la biblioteca estándar; SciPy se utiliza para validación
 
 - `fisica/modelos.py`: ecuaciones, derivadas, unidades y dominios.
 - `fisica/casos.py`: cinco casos base e intervalos/semillas numéricas.
+- `numerica/metodos.py`: cuatro métodos de raíces con interfaz común.
 - `validacion/referencias.py`: referencias reproducibles con SciPy.
 - `tests/`: pruebas físicas, matemáticas y de compatibilidad.
 - `docs/modelos_fisicos.md`: fundamentos y límites de precisión.
+- `docs/metodos_numericos.md`: fórmulas, criterios y manejo de errores.
 
-Los métodos y motores existentes permanecen en `configs.py` y `Methods.py`
-hasta su integración por el equipo. No se duplicarán las ecuaciones físicas.
+Los motores existentes permanecen en `configs.py` y `Methods.py` hasta su
+integración por el equipo. No se duplicarán las ecuaciones ni los métodos.
 
 ## Modelos y referencias
 
@@ -45,9 +47,10 @@ python Methods.py
 
 El primer comando emite las cinco referencias en CSV, con tolerancias,
 residuales y versión de SciPy. Los otros mantienen las demostraciones previas.
-Ver [documentación matemática](docs/modelos_fisicos.md).
+Ver [documentación matemática](docs/modelos_fisicos.md) y
+[métodos numéricos](docs/metodos_numericos.md).
 
 ## Ramas
 
 `main` contiene la base estable, `dev` integra el trabajo del equipo y
-`feature/modelos-fisicos` desarrolla el módulo físico mediante un PR hacia `dev`.
+cada rama `feature/*` desarrolla un módulo y se integra mediante un PR hacia `dev`.

@@ -1,28 +1,26 @@
 """Prototipo del motor de raices y de los modelos fisicos.
 
 Solo biblioteca estandar (Python >= 3.10). Los modelos y casos
-se importan del paquete fisica; metodos, motor y analisis
-permanecen aqui hasta su integracion por el equipo.
+se importan del paquete fisica y los metodos de numerica; motor y
+analisis permanecen aqui hasta su integracion por el equipo.
 """
 from __future__ import annotations
 
 import csv
-from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from math import isfinite, log, sqrt
 from statistics import median
 from time import perf_counter
-from typing import Callable, Iterator
 
 from fisica.casos import Caso, casos_base
 from fisica.modelos import (
     R_GAS, SIGMA_SB, ModeloFisico, dPdV,
     modelo_catenaria, modelo_termico, modelo_van_der_waals,
 )
-
-Funcion = Callable[[float], float]
-PasoBase = tuple[float, float | None, float | None]
-
+from numerica.metodos import (
+    METODOS, Biseccion, FalsaPosicion, Funcion, MetodoRaiz,
+    Newton, Secante, converge, evaluar,
+)
 
 # ---------------- Registro de resultados ----------------
 @dataclass
@@ -44,119 +42,6 @@ class Resultado:
     motivo: str
     historial: list[Paso]
     tiempo_s: float
-
-
-def evaluar(f: Funcion, x: float) -> float:
-    if not isfinite(x):
-        raise ArithmeticError("Iterado no finito")
-    valor = f(x)
-    if not isfinite(valor):
-        raise ArithmeticError("Residual no finito")
-    return valor
-
-
-# ---------------- Metodos (patron Strategy) ----------------
-class MetodoRaiz(ABC):
-    cerrado: bool = False  # True: usa intervalo; False: semillas
-
-    @abstractmethod
-    def iterar(
-        self, f: Funcion, x0: float, x1: float,
-        df: Funcion | None
-    ) -> Iterator[PasoBase]:
-        pass
-
-
-class Biseccion(MetodoRaiz):
-    cerrado = True
-
-    def iterar(self, f, x0, x1, df):
-        a, b = sorted((x0, x1))
-        fa, fb = evaluar(f, a), evaluar(f, b)
-        if fa == 0:
-            yield a, a, b
-            return
-        if fb == 0:
-            yield b, a, b
-            return
-        if fa * fb > 0:
-            raise ValueError("No existe cambio de signo")
-        while True:
-            c = a + (b - a) / 2
-            fc = evaluar(f, c)
-            yield c, a, b
-            if fc == 0:
-                return
-            if fa * fc < 0:
-                b, fb = c, fc
-            else:
-                a, fa = c, fc
-
-
-class FalsaPosicion(MetodoRaiz):
-    cerrado = True
-
-    def iterar(self, f, x0, x1, df):
-        a, b = sorted((x0, x1))
-        fa, fb = evaluar(f, a), evaluar(f, b)
-        if fa == 0:
-            yield a, a, b
-            return
-        if fb == 0:
-            yield b, a, b
-            return
-        if fa * fb > 0:
-            raise ValueError("No existe cambio de signo")
-        while True:
-            denominador = fb - fa
-            if denominador == 0:
-                raise ArithmeticError("Denominador nulo")
-            c = a - fa * (b - a) / denominador
-            fc = evaluar(f, c)
-            yield c, a, b
-            if fc == 0:
-                return
-            if fa * fc < 0:
-                b, fb = c, fc
-            else:
-                a, fa = c, fc
-
-
-class Newton(MetodoRaiz):
-    def iterar(self, f, x0, x1, df):
-        if df is None:
-            raise ValueError("Newton requiere derivada")
-        x = x0
-        while True:
-            fx = evaluar(f, x)
-            if fx == 0:
-                yield x, x, None
-                return
-            pendiente = evaluar(df, x)
-            if abs(pendiente) < 1e-14:
-                raise ArithmeticError("Derivada casi nula")
-            nuevo = x - fx / pendiente
-            yield nuevo, x, None
-            x = nuevo
-
-
-class Secante(MetodoRaiz):
-    def iterar(self, f, x0, x1, df):
-        f0, f1 = evaluar(f, x0), evaluar(f, x1)
-        while True:
-            if f1 == 0:
-                yield x1, x0, x1
-                return
-            denominador = f1 - f0
-            if denominador == 0:
-                raise ArithmeticError("Denominador nulo")
-            x2 = x1 - f1 * (x1 - x0) / denominador
-            yield x2, x0, x1
-            x0, x1 = x1, x2
-            f0, f1 = f1, evaluar(f, x1)
-
-
-METODOS = [Biseccion(), FalsaPosicion(), Newton(), Secante()]
 
 
 # ---------------- Motor de resolucion ----------------
@@ -196,10 +81,7 @@ def resolver(
             ev = None if raiz_ref is None else abs(x - raiz_ref)
             historial.append(Paso(k, x, fx, ea, er, ev, p1, p2))
 
-            if fx == 0 or (
-                abs(fx) <= tol_f * escala_f
-                and ea <= tol_x * max(escala_x, abs(x))
-            ):
+            if converge(x, fx, ea, tol_x, tol_f, escala_x, escala_f):
                 return Resultado(
                     x, True, "Convergencia", historial,
                     perf_counter() - inicio
