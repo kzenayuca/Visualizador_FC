@@ -1,16 +1,11 @@
-"""Prototipo del motor de raices y de los modelos fisicos.
+"""Compatibilidad temporal para el antiguo motor ubicado en ``configs``.
 
-Solo biblioteca estandar (Python >= 3.10). Los modelos y casos
-se importan del paquete fisica y los metodos de numerica; motor y
-analisis permanecen aqui hasta su integracion por el equipo.
+La implementación canónica vive en :mod:`numerica.motor`; este módulo
+reexporta sus nombres para no romper los scripts y visualizadores existentes.
 """
 from __future__ import annotations
 
-import csv
-from dataclasses import dataclass
-from math import isfinite, log, sqrt
-from statistics import median
-from time import perf_counter
+from math import sqrt
 
 from fisica.casos import Caso, casos_base
 from fisica.modelos import (
@@ -21,205 +16,32 @@ from numerica.metodos import (
     METODOS, Biseccion, FalsaPosicion, Funcion, MetodoRaiz,
     Newton, Secante, converge, evaluar,
 )
-
-# ---------------- Registro de resultados ----------------
-@dataclass
-class Paso:
-    k: int
-    x: float
-    fx: float
-    error_abs: float          # |x_k - x_(k-1)|
-    error_rel: float
-    error_verd: float | None  # |x_k - x*|, si hay raiz de referencia
-    p1: float | None
-    p2: float | None
-
-
-@dataclass
-class Resultado:
-    raiz: float | None
-    convergio: bool
-    motivo: str
-    historial: list[Paso]
-    tiempo_s: float
-
-
-# ---------------- Motor de resolucion ----------------
-def resolver(
-    metodo: MetodoRaiz,
-    f: Funcion,
-    x0: float,
-    x1: float,
-    df: Funcion | None = None,
-    tol_x: float = 1e-9,
-    tol_f: float = 1e-10,
-    max_iter: int = 200,
-    escala_x: float = 1.0,
-    escala_f: float = 1.0,
-    raiz_ref: float | None = None,
-) -> Resultado:
-    if tol_x <= 0 or tol_f <= 0 or max_iter < 1:
-        raise ValueError("Tolerancias e iteraciones invalidas")
-    if escala_x <= 0 or escala_f <= 0:
-        raise ValueError("Las escalas deben ser positivas")
-
-    inicio = perf_counter()
-    historial: list[Paso] = []
-    anterior: float | None = None
-    motivo = "Limite de iteraciones"
-
-    try:
-        for k, (x, p1, p2) in enumerate(
-            metodo.iterar(f, x0, x1, df), start=1
-        ):
-            fx = evaluar(f, x)
-            ea = (
-                float("inf") if anterior is None
-                else abs(x - anterior)
-            )
-            er = ea / max(abs(x), 1e-12)
-            ev = None if raiz_ref is None else abs(x - raiz_ref)
-            historial.append(Paso(k, x, fx, ea, er, ev, p1, p2))
-
-            if converge(x, fx, ea, tol_x, tol_f, escala_x, escala_f):
-                return Resultado(
-                    x, True, "Convergencia", historial,
-                    perf_counter() - inicio
-                )
-            if k >= max_iter:
-                break
-            if anterior is not None and x == anterior:
-                motivo = "Estancamiento numerico"
-                break
-            anterior = x
-
-    except (
-        ValueError, ArithmeticError,
-        OverflowError, ZeroDivisionError
-    ) as exc:
-        motivo = str(exc)
-
-    raiz = historial[-1].x if historial else None
-    return Resultado(
-        raiz, False, motivo, historial, perf_counter() - inicio
-    )
-
-
-# ---------------- Analisis ----------------
-def buscar_cambios_signo(
-    f: Funcion, a: float, b: float, n: int = 2000
-) -> list[tuple[float, float]]:
-    """Barrido uniforme: subintervalos [x_i, x_i+1] con f*f < 0."""
-    salida: list[tuple[float, float]] = []
-    previo: tuple[float, float] | None = None
-    for i in range(n + 1):
-        x = a + i * (b - a) / n
-        try:
-            fx = evaluar(f, x)
-        except (ValueError, ArithmeticError, OverflowError):
-            previo = None
-            continue
-        if fx == 0:
-            salida.append((x, x))
-        elif previo is not None and previo[1] * fx < 0:
-            salida.append((previo[0], x))
-        previo = (x, fx)
-    return salida
-
-
-def raiz_referencia(f: Funcion, a: float, b: float) -> float:
-    """Biseccion hasta agotar la precision de coma flotante."""
-    fa, fb = evaluar(f, a), evaluar(f, b)
-    if fa * fb > 0:
-        raise ValueError("No existe cambio de signo")
-    for _ in range(200):
-        c = a + (b - a) / 2
-        if c == a or c == b:
-            break
-        fc = evaluar(f, c)
-        if fc == 0:
-            return c
-        if fa * fc < 0:
-            b, fb = c, fc
-        else:
-            a, fa = c, fc
-    return a + (b - a) / 2
-
-
-def orden_convergencia(
-    historial: list[Paso], piso_rel: float = 1e-12
-) -> list[float]:
-    """p_k = ln(e_(k+1)/e_k) / ln(e_k/e_(k-1)) con error verdadero."""
-    if not historial:
-        return []
-    errores = [p.error_verd for p in historial]
-    piso = piso_rel * abs(historial[-1].x)
-    ordenes: list[float] = []
-    for e0, e1, e2 in zip(errores, errores[1:], errores[2:]):
-        if None in (e0, e1, e2) or min(e0, e1, e2) <= piso or e0 == e1:
-            continue
-        ordenes.append(log(e2 / e1) / log(e1 / e0))
-    return ordenes
-
-
-def orden_estimado(historial: list[Paso]) -> float | None:
-    ordenes = orden_convergencia(historial)
-    return median(ordenes) if ordenes else None
-
-
-def exportar_csv(resultado: Resultado, ruta: str) -> None:
-    with open(ruta, "w", newline="", encoding="utf-8") as archivo:
-        w = csv.writer(archivo)
-        w.writerow([
-            "k", "x", "fx", "error_abs", "error_rel",
-            "error_verd", "p1", "p2"
-        ])
-        for p in resultado.historial:
-            w.writerow([
-                p.k, p.x, p.fx, p.error_abs, p.error_rel,
-                p.error_verd, p.p1, p.p2
-            ])
-
-
-def comparar_metodos(
-    caso: Caso, raiz_ref: float | None = None, **opciones
-) -> dict[str, Resultado]:
-    """Ejecuta los cuatro metodos sobre un caso."""
-    m = caso.modelo
-    if raiz_ref is None:
-        raiz_ref = raiz_referencia(m.f, *caso.intervalo)
-    resultados = {}
-    for metodo in METODOS:
-        x0, x1 = caso.intervalo if metodo.cerrado else caso.semillas
-        resultados[type(metodo).__name__] = resolver(
-            metodo, m.f, x0, x1, m.df,
-            escala_x=m.escala_x, escala_f=m.escala_f,
-            raiz_ref=raiz_ref, **opciones
-        )
-    return resultados
+from numerica.motor import (
+    Experimento, Paso, Resultado, buscar_cambios_signo, comparar_metodos,
+    ejecutar_experimentos, exportar_csv, exportar_experimentos,
+    orden_convergencia, orden_estimado, raiz_referencia, resolver,
+)
 
 
 def autoprueba() -> None:
-    """Verificacion minima con x^2 - 2 en [1, 2]."""
+    """Verificación mínima histórica con ``x² - 2`` en ``[1, 2]``."""
     for metodo in METODOS:
-        r = resolver(metodo, lambda x: x * x - 2, 1.0, 2.0,
-                     lambda x: 2 * x)
-        assert r.convergio and abs(r.raiz - sqrt(2)) < 1e-8, metodo
+        resultado = resolver(
+            metodo, lambda x: x * x - 2, 1.0, 2.0, lambda x: 2 * x
+        )
+        assert resultado.convergio
+        assert abs(resultado.raiz - sqrt(2)) < 1e-8
 
 
 if __name__ == "__main__":
     autoprueba()
-    print(f"{'Caso':15}{'Metodo':14}{'Conv':6}{'Iter':>5}"
-          f"{'Err. verd.':>12}{'Orden':>7}{'t [s]':>10}")
     for caso in casos_base():
-        for nombre, r in comparar_metodos(caso).items():
-            ev = r.historial[-1].error_verd if r.historial else None
-            p = (None if nombre == "Biseccion"
-                 else orden_estimado(r.historial))
+        for nombre, resultado in comparar_metodos(caso).items():
+            paso = resultado.ultimo_paso
+            orden = orden_estimado(resultado.historial)
             print(
-                f"{caso.nombre:15}{nombre:14}{str(r.convergio):6}"
-                f"{len(r.historial):>5}"
-                f"{'--' if ev is None else f'{ev:.2e}':>12}"
-                f"{'--' if p is None else f'{p:.2f}':>7}"
-                f"{r.tiempo_s:>10.6f}"
+                caso.nombre, nombre, resultado.convergio,
+                resultado.iteraciones,
+                None if paso is None else paso.error_verd,
+                orden, resultado.tiempo_s,
             )
