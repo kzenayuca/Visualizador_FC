@@ -5,8 +5,8 @@
 Los tres fenómenos se reducen a una ecuación escalar `f(x)=0`. El módulo
 `fisica/modelos.py` es la única fuente de los residuales y sus derivadas.
 No depende del motor, de la interfaz ni de SciPy. Las funciones importadas
-desde `Methods.py` y `configs.py` conservan las interfaces del prototipo.
-Los algoritmos propios no se refactorizan en esta entrega.
+desde `Methods.py` y `configs.py` conservan las interfaces históricas y
+delegan la resolución en `numerica.motor`.
 
 `ModeloFisico` contiene nombre, funciones `f`/`df`, unidades y escalas
 positivas de la incógnita y el residual. Las fábricas fijan los parámetros
@@ -209,8 +209,7 @@ Instalación y ejecución desde la raíz:
 python -m pip install -e ".[test]"
 python -m pytest
 python -m validacion.referencias
-# Exportación opcional; no se escribe ningún archivo sin solicitarlo:
-python -m validacion.referencias > referencias.csv
+python -m numerica.motor
 ```
 
 SciPy utiliza Brent (`root_scalar`, `method="brentq"`), no los algoritmos
@@ -252,7 +251,7 @@ y plataformas. La catenaria reconstruye una flecha de 2 m; las ramas vdW
 líquida y gaseosa tienen pendiente isotérmica negativa y la intermedia
 positiva; el equilibrio térmico está por encima de los 293.15 K del ambiente.
 
-La suite compacta usa casos representativos para las restricciones compartidas,
+La suite usa casos representativos para las restricciones compartidas,
 sin repetir el mismo control de dominio en las tres ramas del modelo vdW.
 Conserva la validación de las cinco referencias y el contraste de las 20
 ejecuciones del motor existente. Se utiliza pytest 8.4.2 en el entorno descrito.
@@ -304,12 +303,12 @@ ramas vdW y las 20 combinaciones caso/método del prototipo.
 Se comprueba además que los módulos antiguos importan las mismas funciones,
 no copias de las ecuaciones.
 
-`configs.raiz_referencia` sigue siendo la bisección histórica del motor.
-No se modifica en esta tarea: para validar se utiliza
-`calcular_referencia`, y al comparar se pasa explícitamente su raíz como
-`configs.comparar_metodos(caso, raiz_ref=referencia.raiz)`.
-Las tolerancias y el umbral de derivada del motor antiguo son responsabilidad
-de su módulo; no deben interpretarse como una política universal.
+`numerica.motor.raiz_referencia` proporciona una referencia de bisección
+independiente de SciPy para el análisis experimental. Para contrastes más
+exigentes, `validacion.referencias.calcular_referencia` usa Brent de SciPy y
+valida el residual escalado. Ambos resultados son referencias numéricas en
+doble precisión, no raíces exactas. `configs.comparar_metodos` sigue disponible
+como reexportación de compatibilidad del motor nuevo.
 
 El Typst compartido corresponde al prototipo anterior. Cuando el equipo
 rehaga el informe deberá incluir esta formulación, las tres derivadas,
