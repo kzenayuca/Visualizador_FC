@@ -11,13 +11,17 @@ dependencies = []
 
 [project.optional-dependencies]
 validacion = ["scipy>=1.11,<2"]
-test = ["pytest>=8,<9", "scipy>=1.11,<2"]
+visualizacion = ["matplotlib>=3.8,<4"]
+test = ["pytest>=8,<9", "scipy>=1.11,<2", "matplotlib>=3.8,<4"]
 
 [tool.setuptools]
 py-modules = ["configs", "Methods"]
 
 [tool.setuptools.packages.find]
-include = ["fisica*", "numerica*", "validacion*"]
+include = ["fisica*", "numerica*", "validacion*", "visualizacion*"]
+
+[tool.setuptools.package-data]
+visualizacion = ["fuentes/*.ttf", "fuentes/*.md"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -22,10 +22,13 @@ Los modelos usan solo la biblioteca estándar; SciPy se utiliza para validación
 - `numerica/metodos.py`: cuatro métodos de raíces con interfaz común.
 - `numerica/motor.py`: ejecución, historial, parada, orden experimental y exportación.
 - `validacion/referencias.py`: referencias reproducibles con SciPy.
+- `visualizacion/`: animaciones, gráficas comparativas e interfaz (Matplotlib).
 - `resultados/`: CSV y análisis generados con las 20 ejecuciones base.
 - `tests/`: pruebas físicas, matemáticas y de compatibilidad.
 - `docs/modelos_fisicos.md`: fundamentos y límites de precisión.
 - `docs/metodos_numericos.md`: fórmulas, criterios y manejo de errores.
+- `docs/visualizacion.md`: animaciones, interfaz, gráficas y decisiones de diseño.
+- `docs/explicacion_proyecto.md`: recorrido completo del proyecto.
 
 `configs.py` y `Methods.py` conservan imports de compatibilidad que delegan
 en `numerica.motor`.
@@ -57,6 +60,18 @@ con `--salida`, `--tol-x`, `--tol-f` y `--max-iter`. Los otros scripts mantienen
 las demostraciones previas.
 Ver [documentación matemática](docs/modelos_fisicos.md) y
 [métodos numéricos](docs/metodos_numericos.md).
+
+## Visualización
+
+```bash
+python -m visualizacion              # interfaz interactiva
+python -m visualizacion.graficas     # figuras en resultados/figuras/
+python -m visualizacion.animador --caso Catenaria --metodo Newton --gif newton.gif
+```
+
+Requiere `matplotlib` (incluido en los extras `test` y `visualizacion`).
+Ver [visualización](docs/visualizacion.md)
+y la [explicación del proyecto](docs/explicacion_proyecto.md).
 
 ## Ramas
 
