@@ -1,32 +1,61 @@
-# Visualizador_FC
+# Visualizador FC
 
-Laboratorio de ecuaciones no lineales aplicado a catenaria, van der Waals
-y equilibrio térmico (Python >= 3.10).
+Solución y análisis de convergencia de ecuaciones no lineales en problemas de equilibrio físico, con los métodos de **bisección, falsa posición, Newton-Raphson y secante**.
 
-## Entorno de desarrollo
+![Interfaz de la aplicación](docs/img/interfaz.png)
+
+## Problemas que resuelve
+
+| Modelo | Incógnita |
+| --- | --- |
+| Catenaria | Parámetro de forma de un cable colgado |
+| Van der Waals | Volumen molar de un gas real |
+| Equilibrio térmico | Temperatura con convección y radiación |
+
+## Cómo ejecutarlo
+
+Requiere Python 3.10 o superior.
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
+git clone https://github.com/kzenayuca/Visualizador_FC.git
+cd Visualizador_FC
+python -m venv .venv
+source .venv/bin/activate      # En Windows: .venv\Scripts\activate
 python -m pip install -e ".[test]"
-python -m pytest
+
+python app.py                  # interfaz interactiva
+python app.py --experimentos   # 20 ejecuciones (5 casos x 4 métodos)
+python -m pytest               # 141 pruebas
 ```
 
-En Windows, activar con `.venv\Scripts\activate`.
-Los modelos usan solo la biblioteca estándar; SciPy se utiliza para validación.
+## Resultados
 
-## Organización acordada
+| Método | Convergencias | Iteraciones promedio | Orden mediano |
+| --- | --- | --- | --- |
+| Bisección | 5/5 | 31 | 1.31 |
+| Falsa posición | 5/5 | 20.8 | 1.00 |
+| Newton-Raphson | 5/5 | 5.4 | 1.98 |
+| Secante | 5/5 | 7.4 | 1.64 |
 
-- `fisica/modelos.py`: ecuaciones, derivadas, unidades y dominios.
-- `fisica/casos.py`: cinco casos base e intervalos/semillas numéricas.
-- `validacion/referencias.py`: referencias reproducibles con SciPy.
-- `tests/`: pruebas físicas, matemáticas y de compatibilidad.
-- `docs/modelos_fisicos.md`: fundamentos y límites de precisión.
+El orden de bisección (teórico: 1) se distorsiona porque su error no baja de forma regular.
 
-Los métodos y motores existentes permanecen en `configs.py` y `Methods.py`
-hasta su integración por el equipo. No se duplicarán las ecuaciones físicas.
+## Estructura
 
-## Ramas
+- `app.py`: punto de entrada.
+- `fisica/`: modelos y casos base.
+- `numerica/`: métodos y motor de resolución.
+- `validacion/`: raíces de referencia con SciPy.
+- `visualizacion/`: interfaz, animaciones y gráficas.
+- `resultados/`: tablas y análisis generados.
+- `tests/`: pruebas automáticas.
+- `docs/`: [modelos físicos](docs/modelos_fisicos.md), [métodos numéricos](docs/metodos_numericos.md) y [visualización](docs/visualizacion.md).
 
-`main` contiene la base estable, `dev` integra el trabajo del equipo y
-`feature/modelos-fisicos` desarrolla el módulo físico mediante un PR hacia `dev`.
+## Integrantes
+
+- Cuevas Apaza, Kathia Yerardine
+- Esteba Feria, Sophia Alejandra
+- Ticona Pereyra, Erika Daysi
+- Tito Vilca, Lizeth Angelica
+- Zenayuca Corimanya, Katherin Milagros
+
+Física Computacional, UNSA, 2026-B. Docente: Dr. Danny Giancarlo Apaza Veliz.
