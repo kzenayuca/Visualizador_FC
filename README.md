@@ -1,79 +1,61 @@
-# Visualizador_FC
+# Visualizador FC
 
-Laboratorio de ecuaciones no lineales aplicado a catenaria, van der Waals
-y equilibrio térmico (Python >= 3.10).
+Solución y análisis de convergencia de ecuaciones no lineales en problemas de equilibrio físico, con los métodos de **bisección, falsa posición, Newton-Raphson y secante**.
 
-## Entorno de desarrollo
+![Interfaz de la aplicación](docs/img/interfaz.png)
+
+## Problemas que resuelve
+
+| Modelo | Incógnita |
+| --- | --- |
+| Catenaria | Parámetro de forma de un cable colgado |
+| Van der Waals | Volumen molar de un gas real |
+| Equilibrio térmico | Temperatura con convección y radiación |
+
+## Cómo ejecutarlo
+
+Requiere Python 3.10 o superior.
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
+git clone https://github.com/kzenayuca/Visualizador_FC.git
+cd Visualizador_FC
+python -m venv .venv
+source .venv/bin/activate      # En Windows: .venv\Scripts\activate
 python -m pip install -e ".[test]"
-python -m pytest
+
+python app.py                  # interfaz interactiva
+python app.py --experimentos   # 20 ejecuciones (5 casos x 4 métodos)
+python -m pytest               # 141 pruebas
 ```
 
-En Windows, activar con `.venv\Scripts\activate`.
-Los modelos usan solo la biblioteca estándar; SciPy se utiliza para validación.
+## Resultados
 
-## Organización acordada
+| Método | Convergencias | Iteraciones promedio | Orden mediano |
+| --- | --- | --- | --- |
+| Bisección | 5/5 | 31 | 1.31 |
+| Falsa posición | 5/5 | 20.8 | 1.00 |
+| Newton-Raphson | 5/5 | 5.4 | 1.98 |
+| Secante | 5/5 | 7.4 | 1.64 |
 
-- `fisica/modelos.py`: ecuaciones, derivadas, unidades y dominios.
-- `fisica/casos.py`: cinco casos base e intervalos/semillas numéricas.
-- `numerica/metodos.py`: cuatro métodos de raíces con interfaz común.
-- `numerica/motor.py`: ejecución, historial, parada, orden experimental y exportación.
-- `validacion/referencias.py`: referencias reproducibles con SciPy.
-- `visualizacion/`: animaciones, gráficas comparativas e interfaz (Matplotlib).
-- `resultados/`: CSV y análisis generados con las 20 ejecuciones base.
-- `tests/`: pruebas físicas, matemáticas y de compatibilidad.
-- `docs/modelos_fisicos.md`: fundamentos y límites de precisión.
-- `docs/metodos_numericos.md`: fórmulas, criterios y manejo de errores.
-- `docs/visualizacion.md`: animaciones, interfaz, gráficas y decisiones de diseño.
-- `docs/explicacion_proyecto.md`: recorrido completo del proyecto.
+El orden de bisección (teórico: 1) se distorsiona porque su error no baja de forma regular.
 
-`configs.py` y `Methods.py` conservan imports de compatibilidad que delegan
-en `numerica.motor`.
+## Estructura
 
-## Modelos y referencias
+- `app.py`: punto de entrada.
+- `fisica/`: modelos y casos base.
+- `numerica/`: métodos y motor de resolución.
+- `validacion/`: raíces de referencia con SciPy.
+- `visualizacion/`: interfaz, animaciones y gráficas.
+- `resultados/`: tablas y análisis generados.
+- `tests/`: pruebas automáticas.
+- `docs/`: [modelos físicos](docs/modelos_fisicos.md), [métodos numéricos](docs/metodos_numericos.md) y [visualización](docs/visualizacion.md).
 
-```python
-from fisica.casos import casos_base
-from validacion.referencias import calcular_referencia
+## Integrantes
 
-caso = casos_base()[0]
-referencia = calcular_referencia(caso)
-print(referencia.raiz, caso.modelo.unidad_x, referencia.convergio)
-```
+- Cuevas Apaza, Kathia Yerardine
+- Esteba Feria, Sophia Alejandra
+- Ticona Pereyra, Erika Daysi
+- Tito Vilca, Lizeth Angelica
+- Zenayuca Corimanya, Katherin Milagros
 
-```bash
-python -m validacion.referencias
-python -m numerica.motor
-python configs.py
-python Methods.py
-```
-
-El primer comando emite las cinco referencias en CSV, con tolerancias,
-residuales y versión de SciPy. `python -m numerica.motor` ejecuta las cuatro
-técnicas en los cinco casos y genera `resultados/resumen.csv`,
-`resultados/historial.csv`, `resultados/comparativa.csv` y
-`resultados/analisis_comparativo.md`. Se puede elegir otra carpeta y tolerancias
-con `--salida`, `--tol-x`, `--tol-f` y `--max-iter`. Los otros scripts mantienen
-las demostraciones previas.
-Ver [documentación matemática](docs/modelos_fisicos.md) y
-[métodos numéricos](docs/metodos_numericos.md).
-
-## Visualización
-
-```bash
-python -m visualizacion              # interfaz interactiva
-python -m visualizacion.graficas     # figuras en resultados/figuras/
-python -m visualizacion.animador --caso Catenaria --metodo Newton --gif newton.gif
-```
-
-Requiere `matplotlib` (incluido en los extras `test` y `visualizacion`).
-Ver [visualización](docs/visualizacion.md)
-y la [explicación del proyecto](docs/explicacion_proyecto.md).
-
-## Ramas
-
-`main` contiene la base estable, `dev` integra el trabajo del equipo y
-cada rama `feature/*` desarrolla un módulo y se integra mediante un PR hacia `dev`.
+Física Computacional, UNSA, 2026-B. Docente: Dr. Danny Giancarlo Apaza Veliz.
